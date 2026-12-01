@@ -26,9 +26,6 @@ import { countShots, describeDrill, totalPar } from '@utils/drill';
 
 type Nav = NativeStackNavigationProp<DrillsStackParamList, 'PresetLibrary'>;
 
-const FOOTNOTE =
-  'An added preset is your own drill: change its pars or delete it on Drills. This list stays the same.';
-
 /** Added takes no presses; `Button` still needs a handler. */
 const IGNORE_PRESS = (): void => {};
 
@@ -38,7 +35,6 @@ const createStyles = (theme: Theme) =>
     screenContent: { paddingBottom: theme.spacing.none },
     list: { flex: 1 },
     listContent: { paddingBottom: theme.spacing.gutter },
-    listFooter: { paddingTop: theme.spacing.gutter },
     // The same ruled box as the Drills list: Ink down both sides, a 2px
     // rule above the first row and below the last, 1px Rule lines between.
     rowFrame: {
@@ -222,17 +218,6 @@ export const PresetLibraryScreen = () => {
             hint="Add saves a copy"
             testID="header-presets"
           />
-        }
-        ListFooterComponent={
-          <View style={styles.listFooter}>
-            <Typography
-              variant="body"
-              color="textSecondary"
-              testID="text-presets-footnote"
-            >
-              {FOOTNOTE}
-            </Typography>
-          </View>
         }
         style={styles.list}
         contentContainerStyle={styles.listContent}

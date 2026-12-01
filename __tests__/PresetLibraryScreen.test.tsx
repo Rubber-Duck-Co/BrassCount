@@ -207,14 +207,6 @@ describe('PresetLibraryScreen', () => {
       expect(name).toBeDefined();
     });
 
-    it('explains that an added preset is the shooter’s own drill', async () => {
-      const { tree } = await renderScreen();
-
-      expect(textsOf(tree, 'text-presets-footnote')).toEqual([
-        'An added preset is your own drill: change its pars or delete it on Drills. This list stays the same.',
-      ]);
-    });
-
     it('stores nothing until a preset is added', async () => {
       await renderScreen();
 
