@@ -38,7 +38,7 @@ Write the plan so the user can approve it, and include:
 2. **Tests first**: the failing tests you will write (names that state behaviour), and where they live.
 3. **Emulator check**: the concrete steps you will perform on the emulator and what you expect to see, taken from the issue's acceptance criteria or repro steps. If the change needs sound (a run, calibration), say you will use the synthetic-mic patches from `brasscount-e2e`. If the issue genuinely has nothing visible or runnable (CI config, docs, a pure type change), say so and say what you will do instead; don't invent an emulator check.
 4. **Risks**: stored-shape changes (see below), native changes, anything that needs a decision from the user.
-5. **Branch and PR title**, e.g. `feat/start-delay-range`, `feat(settings): add start delay range #minor`.
+5. **Branch and PR title**, e.g. `feat/start-delay-range`, `feat(settings): add start delay range`.
 
 Two project facts that change plans: adding a dependency, especially a native one, is the user's decision, so put it in the plan as a question and don't assume it. And while the app is unreleased, don't bump storage schema versions (see the `unreleased-schema-versions` memory if it is loaded); say in the plan if the issue seems to need one.
 
@@ -118,7 +118,7 @@ Pushing and opening a PR are outward-facing, but invoking this skill is the user
 **PR**:
 
 1. Review the whole branch: `git log main..HEAD` and `git diff main...HEAD`.
-2. Title in the commit format. The bump on merge is a patch unless the title contains `#minor` or `#major`: this repo's history marks new features `#minor` and fixes/chores plain. Follow that, and if a change looks breaking, ask before using `#major`.
+2. Title in the commit format.
 3. **Read `.github/pull_request_template.md` fresh and use it as the body**: its headings verbatim and in order (Summary, Changes, Related Issues, Type of Change, Checklist), checkboxes ticked for what is true. The autolabeler reads "Type of Change", so tick only labels that exist in the template. Put `Closes #<n>` under Related Issues, and the emulator results, tests added and anything unverified under Changes or Checklist. Leave "Tests updated and passing" unticked if it isn't true.
 4. `git push -u origin <branch>`, then `gh pr create --base main --title … --body-file …` (write the body to a scratch file, not the repo). Open it ready for review, not as a draft: the work is finished, and drafts skip the lint/test jobs.
 5. `gh pr checks` shows the CI state; report it, and if a job has already failed, say why.
