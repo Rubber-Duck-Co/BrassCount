@@ -54,7 +54,6 @@ import { useStepDrag } from '@hooks/useStepDrag';
 import { useTheme, useThemedStyles } from '@hooks/useTheme';
 import {
   countShots,
-  drawEndPosition,
   stepLabel,
   stepTypeDescription,
   stepTypeLabel,
@@ -103,27 +102,19 @@ const describeSteps = (steps: readonly DrillStep[]): string => {
 };
 
 /**
- * What the draft still needs before it can be saved, for the line under
- * the save button. The two a shooter meets building a drill — no name, no
- * steps — are worded together when both apply.
+ * Why the draft cannot be saved, for the line above the save button, or
+ * `null` when there is nothing to say. A missing name or step is left
+ * unsaid: a shooter building a drill meets them all the time, and the grey
+ * button is enough.
  */
-const saveHint = (problems: readonly DrillDraftProblem[]): string => {
-  const needsName = problems.includes('name-missing');
-  const needsStep = problems.includes('no-steps');
-
-  if (needsName && needsStep) {
-    return 'Name the drill and add at least one step to save.';
-  }
-  if (needsName) {
-    return 'Name the drill to save.';
-  }
-  if (needsStep) {
-    return 'Add at least one step to save.';
-  }
+const saveHint = (problems: readonly DrillDraftProblem[]): string | null => {
   if (problems.includes('name-too-long')) {
     return `Use ${MAX_DRILL_NAME_LENGTH} characters or fewer for the name.`;
   }
-  return `A drill can have at most ${MAX_DRILL_STEPS} steps.`;
+  if (problems.includes('too-many-steps')) {
+    return `A drill can have at most ${MAX_DRILL_STEPS} steps.`;
+  }
+  return null;
 };
 
 /**
@@ -174,7 +165,6 @@ const spokenPreview = (steps: readonly DrillStep[]): string =>
 
 const createStyles = (theme: Theme) =>
   StyleSheet.create({
-    hint: { marginBottom: theme.spacing.sm },
     // A dragged row reaches past the box's sides, so the box must not clip it.
     stepsCard: { overflow: 'visible' },
     // A minimum height, so the label grows the row at a large font.
@@ -330,14 +320,14 @@ type SaveStatusProps = {
 };
 
 /**
- * Why the last save failed and what the draft still needs, just above the
- * Save button, so the reason Save is grey, or did not save, is read with
- * it.
+ * Why the last save failed, or why the draft cannot be saved as it is,
+ * just above the Save button, so the reason is read with it.
  */
 const SaveStatus = ({ editing, problems, saveFailure }: SaveStatusProps) => {
   const styles = useThemedStyles(createStyles);
+  const hint = saveHint(problems);
 
-  if (saveFailure === null && problems.length === 0) {
+  if (saveFailure === null && hint === null) {
     return null;
   }
 
@@ -353,15 +343,15 @@ const SaveStatus = ({ editing, problems, saveFailure }: SaveStatusProps) => {
           {saveFailureMessage(saveFailure, editing)}
         </Typography>
       )}
-      {problems.length > 0 ? (
+      {hint === null ? null : (
         <Typography
           variant="body"
           color="textSecondary"
           testID="text-save-hint"
         >
-          {saveHint(problems)}
+          {hint}
         </Typography>
-      ) : null}
+      )}
     </View>
   );
 };
@@ -539,7 +529,6 @@ const DrillEditor = ({ drillId }: DrillEditorProps) => {
 
   const parPosition = steps.findIndex(step => step.id === parStepId);
   const typePosition = steps.findIndex(step => step.id === typeStepId);
-  const drawEnd = drawEndPosition(steps);
   const typeStep = steps[typePosition];
   const hasRoom = canAddStep(steps);
 
@@ -579,20 +568,11 @@ const DrillEditor = ({ drillId }: DrillEditorProps) => {
           }
           testID="header-steps"
         />
-        <Typography variant="label" color="textSecondary" style={styles.hint}>
-          {drawEnd !== null
-            ? 'Tap a par to cap how long a step can take from the one before. The draw and the first shot both run from the beep.'
-            : 'Tap a par to cap how long a step can take from the one before. Step 1’s par runs from the beep.'}
-        </Typography>
-
         <Card flush style={styles.stepsCard}>
           {steps.length === 0 ? (
             <View style={styles.emptyRow} testID="state-steps-empty">
               <Typography variant="bodyStrong" color="textSecondary">
                 No steps yet
-              </Typography>
-              <Typography variant="caption" color="textTertiary" align="center">
-                Add your first action — most strings open with a draw.
               </Typography>
             </View>
           ) : (
@@ -713,10 +693,8 @@ const DrillEditor = ({ drillId }: DrillEditorProps) => {
           size="main"
           disabled={!canSave}
           busy={saveState !== 'idle'}
-          // A reader landing on a grey Save hears why, not only the line above.
-          accessibilityHint={
-            problems.length > 0 ? saveHint(problems) : undefined
-          }
+          // A reader landing on a grey Save hears the line above, if any.
+          accessibilityHint={saveHint(problems) ?? undefined}
           onPress={saveAndLeave}
           testID="btn-save-drill"
         />
@@ -758,8 +736,8 @@ const DrillEditor = ({ drillId }: DrillEditorProps) => {
  * and an optional par, plus a live preview of the sequence. Opened with
  * the id of a saved drill it starts from that drill; without one it
  * starts empty. Save is the button under the preview (under the steps
- * while there are none), grey until the draft can be saved, with the
- * reason just above it. It stores the
+ * while there are none), grey until the draft can be saved; a name too
+ * long or too many steps is explained just above it. It stores the
  * draft through `DrillStorageService` — a new drill is created, an opened
  * one updated — and goes back; leaving any other way drops the draft.
  * While a saved drill is loading or cannot be shown there is no Save.

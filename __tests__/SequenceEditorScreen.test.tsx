@@ -378,12 +378,11 @@ describe('SequenceEditorScreen', () => {
       expect(has(tree, 'text-editor-loading')).toBe(false);
     });
 
-    it('says there are no steps yet and where to start', async () => {
+    it('says only that there are no steps yet', async () => {
       const { tree } = await renderEditor();
 
       expect(textsUnder(first(tree, 'state-steps-empty'))).toEqual([
         'No steps yet',
-        'Add your first action — most strings open with a draw.',
       ]);
       expect(stepCount(tree)).toBe(0);
       expect(has(tree, 'text-preview')).toBe(false);
@@ -448,32 +447,18 @@ describe('SequenceEditorScreen', () => {
       expect(allText(tree)).not.toContain('Steps');
     });
 
-    it('says how a par works under the Steps heading', async () => {
+    it('does not explain pars under the Steps heading', async () => {
       const { tree } = await renderEditor();
+      const explainsPars = () =>
+        allText(tree).some(text => text.startsWith('Tap a par'));
+      expect(explainsPars()).toBe(false);
+
+      // A draw alone, then a draw ended by a shot: once each wording.
       await addSteps(tree, 1);
-      await chooseType(tree, 0, 'shot');
+      expect(explainsPars()).toBe(false);
 
-      expect(allText(tree)).toContain(
-        'Tap a par to cap how long a step can take from the one before. Step 1’s par runs from the beep.',
-      );
-    });
-
-    it('says the draw and the first shot both run from the beep when a shot ends the draw', async () => {
-      const { tree } = await renderEditor();
-      await addSteps(tree, 2);
-
-      expect(allText(tree)).toContain(
-        'Tap a par to cap how long a step can take from the one before. The draw and the first shot both run from the beep.',
-      );
-    });
-
-    it('keeps the plain hint for a draw with nothing heard after it', async () => {
-      const { tree } = await renderEditor();
       await addSteps(tree, 1);
-
-      expect(allText(tree)).toContain(
-        'Tap a par to cap how long a step can take from the one before. Step 1’s par runs from the beep.',
-      );
+      expect(explainsPars()).toBe(false);
     });
 
     it('takes a par for the shot that ends the draw', async () => {
@@ -1414,16 +1399,13 @@ describe('SequenceEditorScreen', () => {
   describe('the save button', () => {
     it('stays disabled until the drill has a name and a step', async () => {
       const { tree } = await renderEditor();
-      const note = 'Name the drill and add at least one step to save.';
       expect(isDisabled(tree, 'btn-save-drill')).toBe(true);
-      expect(allText(tree)).toContain(note);
 
       await type(tree, 'input-drill-name', 'Bill Drill');
       expect(isDisabled(tree, 'btn-save-drill')).toBe(true);
 
       await addSteps(tree, 1);
       expect(isDisabled(tree, 'btn-save-drill')).toBe(false);
-      expect(allText(tree)).not.toContain(note);
     });
 
     it('does not count a name made of spaces', async () => {
@@ -1461,18 +1443,21 @@ describe('SequenceEditorScreen', () => {
       expect(isDisabled(tree, 'btn-save-drill')).toBe(true);
     });
 
-    it('tells a screen reader why it is greyed, and stops once it is not', async () => {
+    it('gives a screen reader no hint while the drill lacks a name or a step', async () => {
       const { tree } = await renderEditor();
       const hint = () =>
         byTestId(tree, 'btn-save-drill').find(
           node => node.props.accessibilityRole === 'button',
         )?.props.accessibilityHint;
+      expect(hint()).toBeUndefined();
 
-      expect(hint()).toBe('Name the drill and add at least one step to save.');
+      await addSteps(tree, 1);
+      expect(isDisabled(tree, 'btn-save-drill')).toBe(true);
+      expect(hint()).toBeUndefined();
 
       await type(tree, 'input-drill-name', 'Bill Drill');
-      await addSteps(tree, 1);
-
+      await press(tree, 'btn-remove-step-0');
+      expect(isDisabled(tree, 'btn-save-drill')).toBe(true);
       expect(hint()).toBeUndefined();
     });
 
@@ -1483,31 +1468,32 @@ describe('SequenceEditorScreen', () => {
       expect(spokenLabel(tree, 'btn-save-drill')).toBe('Save drill');
     });
 
-    it('says what the drill still needs just above the save button', async () => {
+    it('puts nothing between the steps and the save button for a new drill', async () => {
       const { tree } = await renderEditor();
 
       const texts = allText(tree);
-      const hint = texts.indexOf(textOf(tree, 'text-save-hint'));
-      expect(hint).toBeGreaterThan(texts.indexOf('Drill name'));
-      expect(texts.indexOf(textOf(tree, 'btn-save-drill'))).toBe(hint + 1);
+      expect(has(tree, 'text-save-hint')).toBe(false);
+      expect(texts.indexOf(textOf(tree, 'btn-save-drill'))).toBe(
+        texts.indexOf('Add step') + 1,
+      );
     });
 
-    it('says a drill with steps still needs a name', async () => {
+    it('adds no line above the save button for a drill with steps but no name', async () => {
       const { tree } = await renderEditor();
 
       await addSteps(tree, 1);
 
-      expect(textOf(tree, 'text-save-hint')).toBe('Name the drill to save.');
+      expect(has(tree, 'text-save-hint')).toBe(false);
+      expect(allText(tree)).not.toContain('Name the drill to save.');
     });
 
-    it('says a named drill still needs a step', async () => {
+    it('adds no line above the save button for a named drill with no steps', async () => {
       const { tree } = await renderEditor();
 
       await type(tree, 'input-drill-name', 'Bill Drill');
 
-      expect(textOf(tree, 'text-save-hint')).toBe(
-        'Add at least one step to save.',
-      );
+      expect(has(tree, 'text-save-hint')).toBe(false);
+      expect(allText(tree)).not.toContain('Add at least one step to save.');
     });
 
     it('stores nothing when pressed before the drill is ready', async () => {
@@ -1858,6 +1844,58 @@ describe('SequenceEditorScreen', () => {
       expect(subtitle(tree)).toBe('3 steps · 2 shots · Par 1.95s');
       expect(textOf(tree, 'text-preview')).toBe(
         'Draw (1.50s)  →  Shot 1 (0.25s)  →  Shot 2 (0.20s)',
+      );
+    });
+
+    it('shows no par hint, and no save line once its name is cleared', async () => {
+      const drill = await saveDrill(BILL_DRILL);
+      const { tree } = await renderEditor(drill.id);
+
+      await type(tree, 'input-drill-name', '');
+
+      expect(isDisabled(tree, 'btn-save-drill')).toBe(true);
+      expect(has(tree, 'text-save-hint')).toBe(false);
+      expect(allText(tree).some(text => text.startsWith('Tap a par'))).toBe(
+        false,
+      );
+    });
+
+    it('still says when its name is too long, and why Save is grey', async () => {
+      const drill = await saveDrill(BILL_DRILL);
+      // Storage refuses such a name, so only a faked read can hand one over.
+      jest.spyOn(DrillStorageService, 'loadById').mockResolvedValueOnce({
+        ...drill,
+        name: 'x'.repeat(MAX_DRILL_NAME_LENGTH + 1),
+      });
+      const note = `Use ${MAX_DRILL_NAME_LENGTH} characters or fewer for the name.`;
+
+      const { tree } = await renderEditor(drill.id);
+
+      expect(isDisabled(tree, 'btn-save-drill')).toBe(true);
+      expect(textOf(tree, 'text-save-hint')).toBe(note);
+      expect(
+        byTestId(tree, 'btn-save-drill').find(
+          node => node.props.accessibilityRole === 'button',
+        )?.props.accessibilityHint,
+      ).toBe(note);
+    });
+
+    it('still says when it has too many steps', async () => {
+      const drill = await saveDrill(BILL_DRILL);
+      // Storage refuses such a drill, so only a faked read can hand one over.
+      jest.spyOn(DrillStorageService, 'loadById').mockResolvedValueOnce({
+        ...drill,
+        steps: Array.from({ length: MAX_DRILL_STEPS + 1 }, (_, i) => ({
+          id: `step-${i}`,
+          type: 'shot' as const,
+        })),
+      });
+
+      const { tree } = await renderEditor(drill.id);
+
+      expect(isDisabled(tree, 'btn-save-drill')).toBe(true);
+      expect(textOf(tree, 'text-save-hint')).toBe(
+        `A drill can have at most ${MAX_DRILL_STEPS} steps.`,
       );
     });
 
