@@ -30,7 +30,7 @@ What the app is supposed to do is in `.claude/CLAUDE.md`. When a check below and
 
 ## 2. Drills: create, edit, reorder, limits
 
-2.1 Drills → `btn-create-drill` opens `screen-drill-editor` with an empty name, `state-steps-empty`, and the save button disabled; `text-save-hint` names what is missing (name, steps).
+2.1 Drills → `btn-create-drill` opens `screen-drill-editor` with an empty name, `state-steps-empty`, and the save button disabled, with no `text-save-hint` and no line under "No steps yet".
 2.2 Type a name only (`ZZE2EAlpha`): save is still disabled and the hint now names only the missing steps.
 Step testIDs are 0-based (`btn-par-step-0` is the first step), though the screen numbers steps from 1.
 
