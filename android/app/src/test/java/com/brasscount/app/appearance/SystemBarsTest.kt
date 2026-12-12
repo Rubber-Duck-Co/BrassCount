@@ -24,15 +24,19 @@ class SystemBarsTest {
   }
 
   @Test
-  fun `the app draws behind the navigation bar from Android 15`() {
-    assertTrue(drawsBehindNavigationBar(Build.VERSION_CODES.VANILLA_ICE_CREAM))
-    assertTrue(drawsBehindNavigationBar(Build.VERSION_CODES.BAKLAVA))
+  fun `the navigation bar follows the theme from Android 10`() {
+    assertTrue(navigationBarFollowsTheme(Build.VERSION_CODES.Q))
+    assertTrue(navigationBarFollowsTheme(Build.VERSION_CODES.TIRAMISU))
+    assertTrue(navigationBarFollowsTheme(Build.VERSION_CODES.UPSIDE_DOWN_CAKE))
+    assertTrue(navigationBarFollowsTheme(Build.VERSION_CODES.VANILLA_ICE_CREAM))
+    assertTrue(navigationBarFollowsTheme(Build.VERSION_CODES.BAKLAVA))
   }
 
   @Test
-  fun `below Android 15 the navigation bar is the platform's own`() {
-    assertFalse(drawsBehindNavigationBar(Build.VERSION_CODES.UPSIDE_DOWN_CAKE))
-    assertFalse(drawsBehindNavigationBar(Build.VERSION_CODES.N))
+  fun `below Android 10 the navigation bar keeps React Native's scrim`() {
+    assertFalse(navigationBarFollowsTheme(Build.VERSION_CODES.P))
+    assertFalse(navigationBarFollowsTheme(Build.VERSION_CODES.O))
+    assertFalse(navigationBarFollowsTheme(Build.VERSION_CODES.N))
   }
 
   @Test

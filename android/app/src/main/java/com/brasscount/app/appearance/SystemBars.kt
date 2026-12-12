@@ -3,6 +3,7 @@ package com.brasscount.app.appearance
 import android.content.res.Configuration
 import android.os.Build
 import android.view.Window
+import androidx.annotation.ChecksSdkIntAtLeast
 import androidx.core.view.WindowInsetsControllerCompat
 
 /** Whether [uiMode] (a [Configuration.uiMode]) is in night mode. */
@@ -10,12 +11,18 @@ internal fun isNightUiMode(uiMode: Int): Boolean =
   (uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
 
 /**
- * Whether the app draws behind the navigation bar on Android [sdkInt]. The app targets SDK 35+,
- * which makes every window edge to edge from Android 15; below that `edgeToEdgeEnabled` is off, so
- * the bar is the platform's own opaque one.
+ * Whether the navigation bar shows the app's theme on Android [sdkInt], so its buttons have to
+ * follow the theme too. The app draws edge to edge on every version (`edgeToEdgeEnabled`). From
+ * Android 10 React Native makes the bar transparent and `AppTheme` turns the system scrim off.
+ * Below that, React Native paints its own translucent scrim and picks matching buttons once, when
+ * the window is created; recolouring that scrim would need `Window.setNavigationBarColor`,
+ * deprecated in Android 15, so the app leaves it alone.
  */
-internal fun drawsBehindNavigationBar(sdkInt: Int): Boolean =
-  sdkInt >= Build.VERSION_CODES.VANILLA_ICE_CREAM
+internal fun navigationBarFollowsTheme(sdkInt: Int): Boolean = sdkInt >= Build.VERSION_CODES.Q
+
+/** [navigationBarFollowsTheme] on this device, in a form lint reads as an SDK check. */
+@ChecksSdkIntAtLeast(api = Build.VERSION_CODES.Q)
+private fun navigationBarFollowsTheme(): Boolean = navigationBarFollowsTheme(Build.VERSION.SDK_INT)
 
 /**
  * Lets the navigation bar show the theme JS draws and keeps its buttons readable on it.
@@ -31,11 +38,11 @@ internal fun drawsBehindNavigationBar(sdkInt: Int): Boolean =
  * attribute whenever it updates a Modal's window, so turning the scrim off here alone would not
  * last for a sheet.
  *
- * Does nothing where the app does not draw behind the bar ([drawsBehindNavigationBar]): that bar
- * stays the platform's dark one, and dark buttons would vanish on it.
+ * Does nothing where the bar keeps React Native's scrim ([navigationBarFollowsTheme]): the scrim
+ * keeps the launch theme's colour, so buttons that followed a later theme change would vanish.
  */
 internal fun Window.applyNavigationBarAppearance(uiMode: Int) {
-  if (!drawsBehindNavigationBar(Build.VERSION.SDK_INT)) {
+  if (!navigationBarFollowsTheme()) {
     return
   }
   isNavigationBarContrastEnforced = false

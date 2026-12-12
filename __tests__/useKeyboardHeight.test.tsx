@@ -1,4 +1,4 @@
-import { Keyboard, Platform } from 'react-native';
+import { Keyboard } from 'react-native';
 
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 
@@ -59,15 +59,6 @@ const mountProbe = (): ReactTestRenderer => {
   return tree as ReactTestRenderer;
 };
 
-const setAndroidVersion = (version: number) => {
-  Object.defineProperty(Platform, 'Version', {
-    configurable: true,
-    get: () => version,
-  });
-};
-
-beforeEach(() => setAndroidVersion(36));
-
 afterEach(() => {
   mounted.splice(0).forEach(tree => act(() => tree.unmount()));
   jest.restoreAllMocks();
@@ -92,17 +83,6 @@ describe('useKeyboardHeight', () => {
 
     act(() => keyboard.hide());
     expect(seen).toBe(0);
-  });
-
-  it('stays 0 on Android 14 and older, where the window is resized instead', () => {
-    setAndroidVersion(34);
-    const keyboard = fakeKeyboard();
-    mountProbe();
-
-    act(() => keyboard.show(840));
-
-    expect(seen).toBe(0);
-    expect(keyboard.listening()).toBe(0);
   });
 
   it('stops listening when the component unmounts', () => {
